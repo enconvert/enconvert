@@ -220,6 +220,8 @@ def extract_main_content(html: str) -> MainContentResult:
                 if tag_name == "header" and _protected_article_header(tag):
                     _trim_header_labels(tag)
                     continue
+                if tag_name == "aside" and not _is_complementary_aside(tag):
+                    continue
                 tag.decompose()
 
         # B2 — role/class/id selectors. soupsieve raises on a bad selector;
@@ -368,6 +370,21 @@ def is_deferred_disclosure(tag: Any, controlled: set[str]) -> bool:
         return _inside_main_region(tag)
     except Exception:  # noqa: BLE001 — treat as chrome on any parse quirk
         return False
+
+
+def _is_complementary_aside(tag: Any) -> bool:
+    """True when an ``<aside>`` is a page sidebar, per HTML-AAM.
+
+    An ``<aside>`` is the complementary landmark only when scoped to
+    ``<body>``/``<main>`` or explicitly named. Nested inside sectioning
+    content it is part of that section: emailverify.io puts each plan's
+    feature list in an ``<aside>`` inside ``<section id=pricing>``, and
+    stripping it deleted the plans. A real sidebar inside a section is
+    still caught by the B2 role/class selectors.
+    """
+    if tag.get("aria-label") or tag.get("aria-labelledby"):
+        return True
+    return tag.find_parent(("article", "aside", "nav", "section")) is None
 
 
 def _inside_main_region(tag: Any) -> bool:

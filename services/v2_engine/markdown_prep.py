@@ -461,6 +461,11 @@ def _is_orphan_prompt(tag: Any, *, require_question: bool) -> bool:
         return True
     if len(text.split()) > _ORPHAN_PROMPT_MAX_WORDS:
         return False
+    # A number is the widget's VALUE, not its prompt: a pricing calculator
+    # renders "0 emails × 3 = 0 credits" beside its slider (openmart.com),
+    # while prompts name what to enter ("Search docs", "Was this helpful?").
+    if any(char.isdigit() for char in text):
+        return False
     return text.endswith("?") if require_question else True
 
 
